@@ -161,6 +161,7 @@ A PR number refers to a PR in the clone’s base repo — the same repo `gh pr l
 ```
 :GHReview 123           Open PR #123
 <CR>                    Open a file’s side-by-side diff
+]c / [c                 Jump to the next / previous change hunk (Neovim diff mode)
 ]f / [f                 Jump to the next / previous unreviewed file
 gr                      Toggle the current file’s reviewed state
 ]t / [t                 Jump between review threads
@@ -203,6 +204,8 @@ gF                      Jump to the file with LSP (checkout only)
 | `gs`  | Create a suggestion (right buffer only, visual: range)|
 | `]t`  | Jump to the next review thread                        |
 | `[t`  | Jump to the previous review thread                    |
+| `]c`  | Jump to the next change hunk (Neovim diff mode)        |
+| `[c`  | Jump to the previous change hunk (Neovim diff mode)    |
 | `]f`  | Open the next unreviewed file in the PR                 |
 | `[f`  | Open the previous unreviewed file in the PR             |
 | `gr`  | Toggle the current file’s reviewed state                |
