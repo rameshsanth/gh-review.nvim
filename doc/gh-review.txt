@@ -161,6 +161,12 @@ In the no-checkout workflow, the right buffer is read-only.
 
 Both diff windows display a winbar showing the PR number, file path,
 side (base/head), and a short commit OID for persistent context.
+By default, the winbar also shows the function signature enclosing the
+cursor, when a native Tree-sitter parser is available for C, C++, or Python.
+Each side is parsed independently, so differing function signatures are
+shown correctly. Function context updates as the cursor moves and does not
+open closed diff folds. If a parser is missing or the language is unsupported,
+the regular winbar is shown without a function suffix.
 
 DIFF MAPPINGS ~
                                                     *gh-review-diff-mappings*
@@ -173,6 +179,8 @@ gs                      Create a suggestion at the cursor line (right buffer
                         suggestion.
 ]t                      Jump to the next review thread sign.
 [t                      Jump to the previous review thread sign.
+]c                      Jump to the next change hunk using Neovim diff mode.
+[c                      Jump to the previous change hunk using Neovim diff mode.
 K                       Preview the thread at the cursor line in a floating
                         window.  Lighter than `gt` — no split, no reply
                         area.  Close with `q`, `<Esc>`, or |BufLeave|.
@@ -349,9 +357,10 @@ and |:map|.
 11. Configuration                                          *gh-review-config*
 
 Calling setup() is optional.  Commands register automatically without it.
-Call it only to change keymaps or folding: >lua
+Call it only to change keymaps, folding, or function context: >lua
 
     require("gh_review").setup({
+      show_function_context = true,
       keymaps = {
         diff  = { preview = false },
         files = { toggle_viewed = "v" },
@@ -360,6 +369,17 @@ Call it only to change keymaps or folding: >lua
     })
 <
 Only the keys you write are changed; everything else keeps its default.
+
+FUNCTION CONTEXT ~
+                                                    *gh-review-function-context*
+
+    show_function_context = true     Default: show function signatures when
+                                     supported Tree-sitter parsers are present.
+    show_function_context = false    Show only the PR, path, side, and revision.
+
+Native Tree-sitter parsers for C, C++, or Python are used when available.
+Each diff side gets its own context. Context follows cursor movement, including
+diff-hunk navigation, and reads the syntax tree without opening folded lines.
 
 An unrecognized surface, action, or value type is reported through
 |vim.notify()| and the whole setup() call is ignored, so a typo fails
@@ -380,6 +400,9 @@ Defaults, by surface: >lua
       suggestion   = "gs",
       next_thread  = "]t",
       prev_thread  = "[t",
+      next_unreviewed = "]f",
+      prev_unreviewed = "[f",
+      toggle_viewed = "gr",
       preview      = "K",
       toggle_files = "gf",
       info         = "gi",

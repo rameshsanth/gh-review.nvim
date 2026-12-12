@@ -43,7 +43,7 @@ git clone https://github.com/gh-tui-tools/gh-review.nvim.git
 ```
 
 No `setup()` call is required — commands register automatically. Call `setup()`
-only if you want to customize keymaps or folding.
+only if you want to customize keymaps, folding, or function context.
 
 ## Configuration
 
@@ -52,6 +52,7 @@ only if you want to customize keymaps or folding.
 ```lua
 require("gh_review").setup({
   fold = { enabled = true, level = 0 },
+  show_function_context = true,
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -118,6 +119,16 @@ omits any action you disabled.
 | `fold = false` | No fold management at all. |
 
 `fold = false` is shorthand for `fold = { enabled = false }`.
+
+### Function context
+
+By default, each diff winbar appends the enclosing function signature when a
+native Tree-sitter parser is available. C, C++, and Python are supported. The
+base and head panes are parsed independently, and the context follows the
+cursor without opening closed diff folds. Missing parsers and unsupported
+filetypes leave the regular PR and revision winbar in place.
+
+Disable it with `show_function_context = false`.
 
 Neovim’s `:diffthis` sets `foldmethod=diff` by itself, so disabling folding
 means the plugin actively sets `nofoldenable` once. After that it leaves

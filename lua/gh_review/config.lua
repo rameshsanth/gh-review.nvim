@@ -7,6 +7,7 @@ local M = {}
 
 M.defaults = {
   fold = { enabled = true, level = 0 },
+  show_function_context = true,
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -126,13 +127,17 @@ function M.setup(opts)
 
   local ok = true
   for key in pairs(opts) do
-    if key ~= "fold" and key ~= "keymaps" then
-      warn(string.format("unknown option %q (expected fold or keymaps)", key))
+    if key ~= "fold" and key ~= "keymaps" and key ~= "show_function_context" then
+      warn(string.format("unknown option %q (expected fold, keymaps, or show_function_context)", key))
       ok = false
     end
   end
   if not validate_fold(opts.fold) then ok = false end
   if not validate_keymaps(opts.keymaps) then ok = false end
+  if opts.show_function_context ~= nil and type(opts.show_function_context) ~= "boolean" then
+    warn("show_function_context must be a boolean")
+    ok = false
+  end
   if not ok then return end
 
   M.options = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)

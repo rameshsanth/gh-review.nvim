@@ -4,6 +4,7 @@ local state = require("gh_review.state")
 local api_mod = require("gh_review.api")
 local config = require("gh_review.config")
 local win = require("gh_review.win")
+local function_context = require("gh_review.function_context")
 
 local M = {}
 
@@ -566,18 +567,20 @@ function M.sync_highlighting(left_bufnr, right_bufnr)
   if not (vim.api.nvim_buf_is_valid(left_bufnr) and vim.api.nvim_buf_is_valid(right_bufnr)) then
     return
   end
-  if vim.treesitter.highlighter.active[right_bufnr] == nil then return end
+  local head_highlighter = vim.treesitter.highlighter.active[right_bufnr]
+  if head_highlighter == nil or not head_highlighter.tree then return end
   if vim.treesitter.highlighter.active[left_bufnr] ~= nil then return end
-
-  local ok, parser = pcall(vim.treesitter.get_parser, right_bufnr)
-  if not ok or not parser then return end
 
   -- vim.treesitter.start clears 'syntax' itself, so the base pane does not end
   -- up highlighted twice.
-  pcall(vim.treesitter.start, left_bufnr, parser:lang())
+  pcall(vim.treesitter.start, left_bufnr, head_highlighter.tree:lang())
 end
 
 local function show_diff(path, left_content, right_content)
+  -- A new file reuses the head window. Restore any prior review winbar and
+  -- release per-window parser state before replacing its buffers.
+  function_context.clear()
+
   local left_name = "gh-review://LEFT/" .. path
   local right_name = "gh-review://RIGHT/" .. path
 
@@ -661,10 +664,20 @@ local function show_diff(path, left_content, right_content)
   local left_winid = vim.fn.bufwinid(left_bufnr)
   local right_winid = vim.fn.bufwinid(right_bufnr)
   if left_winid ~= -1 then
-    vim.wo[left_winid].winbar = string.format(" PR #%d · %s · base (%s)", pr_num, path, base_short)
+    local base_winbar = string.format(" PR #%d · %s · base (%s)", pr_num, path, base_short)
+    local original_winbar = vim.wo[left_winid].winbar
+    vim.wo[left_winid].winbar = base_winbar
+    if config.options.show_function_context then
+      function_context.attach(left_winid, left_bufnr, path, base_winbar, original_winbar)
+    end
   end
   if right_winid ~= -1 then
-    vim.wo[right_winid].winbar = string.format(" PR #%d · %s · head (%s)", pr_num, path, head_short)
+    local base_winbar = string.format(" PR #%d · %s · head (%s)", pr_num, path, head_short)
+    local original_winbar = vim.wo[right_winid].winbar
+    vim.wo[right_winid].winbar = base_winbar
+    if config.options.show_function_context then
+      function_context.attach(right_winid, right_bufnr, path, base_winbar, original_winbar)
+    end
   end
 
   -- Place signs for review threads
@@ -839,6 +852,8 @@ function M.goto_file()
 end
 
 function M.close_diff()
+  function_context.clear()
+
   local left = state.get_left_bufnr()
   local right = state.get_right_bufnr()
 
