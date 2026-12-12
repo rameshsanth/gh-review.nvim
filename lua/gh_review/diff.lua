@@ -360,6 +360,45 @@ local function jump_to_prev_thread()
   end
 end
 
+local function jump_to_unreviewed(offset)
+  local changed_files = state.get_changed_files()
+  local current_path = state.get_diff_path()
+  local current_idx
+
+  for idx, file in ipairs(changed_files) do
+    if state.get(file, "path", "") == current_path then
+      current_idx = idx
+      break
+    end
+  end
+
+  if not current_idx then
+    print("Current file is not in the changed files list")
+    return
+  end
+
+  local idx = current_idx + offset
+  while idx >= 1 and idx <= #changed_files do
+    local file = changed_files[idx]
+    local path = state.get(file, "path", "")
+    if not state.is_file_checked(path) then
+      M.open(path)
+      return
+    end
+    idx = idx + offset
+  end
+
+  print(offset > 0 and "No more unreviewed files" or "No previous unreviewed files")
+end
+
+local function jump_to_next_unreviewed()
+  jump_to_unreviewed(1)
+end
+
+local function jump_to_prev_unreviewed()
+  jump_to_unreviewed(-1)
+end
+
 local function write_buffer(bufnr, path)
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   vim.fn.writefile(lines, path)
@@ -445,6 +484,11 @@ local ACTIONS = {
                    { "x", create_suggestion_visual,    "New suggestion (range)" } },
   next_thread  = { { "n", jump_to_next_thread,         "Next review thread" } },
   prev_thread  = { { "n", jump_to_prev_thread,         "Previous review thread" } },
+  next_unreviewed = { { "n", jump_to_next_unreviewed,  "Next unreviewed file" } },
+  prev_unreviewed = { { "n", jump_to_prev_unreviewed,  "Previous unreviewed file" } },
+  toggle_viewed = { { "n", function()
+    require("gh_review.files").toggle_file_viewed(state.get_diff_path())
+  end, "Toggle file reviewed state" } },
   preview      = { { "n", preview_thread_at_cursor,    "Preview thread" } },
   toggle_files = { { "n", function() require("gh_review.files").toggle() end,
                      "Toggle files list" } },

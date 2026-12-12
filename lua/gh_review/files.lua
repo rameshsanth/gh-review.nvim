@@ -59,19 +59,16 @@ local function render()
   end
 end
 
-local function toggle_checked_under_cursor()
-  local lnum = vim.fn.line(".")
-  if lnum <= 3 then return end
-  local file_idx = lnum - 3
-  local files = state.get_changed_files()
-  if file_idx < 1 or file_idx > #files then return end
-  local path = files[file_idx].path
+function M.toggle_file_viewed(path)
+  if not path or path == "" then return end
 
   -- Optimistically flip locally (M.rerender keeps the cursor in place), then
   -- sync the "Viewed" state to GitHub.
   local checked = not state.is_file_checked(path)
   state.set_file_checked(path, checked)
   M.rerender()
+  vim.notify(string.format("[gh-review] %s marked as %s", path,
+    checked and "reviewed" or "unreviewed"), vim.log.levels.INFO)
 
   local api = require("gh_review.api")
   local graphql = require("gh_review.graphql")
@@ -86,9 +83,20 @@ local function toggle_checked_under_cursor()
       if state.is_file_checked(path) == checked then
         state.set_file_checked(path, not checked)
         M.rerender()
+        vim.notify(string.format("[gh-review] Could not update review status for %s; reverted", path),
+          vim.log.levels.WARN)
       end
     end
   end)
+end
+
+local function toggle_checked_under_cursor()
+  local lnum = vim.fn.line(".")
+  if lnum <= 3 then return end
+  local file_idx = lnum - 3
+  local files = state.get_changed_files()
+  if file_idx < 1 or file_idx > #files then return end
+  M.toggle_file_viewed(files[file_idx].path)
 end
 
 local function open_file_under_cursor()

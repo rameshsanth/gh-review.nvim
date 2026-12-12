@@ -59,6 +59,9 @@ require("gh_review").setup({
       suggestion   = "gs",
       next_thread  = "]t",
       prev_thread  = "[t",
+      next_unreviewed = "]f",
+      prev_unreviewed = "[f",
+      toggle_viewed = "gr",
       preview      = "K",
       toggle_files = "gf",
       info         = "gi",
@@ -158,6 +161,8 @@ A PR number refers to a PR in the clone’s base repo — the same repo `gh pr l
 ```
 :GHReview 123           Open PR #123
 <CR>                    Open a file’s side-by-side diff
+]f / [f                 Jump to the next / previous unreviewed file
+gr                      Toggle the current file’s reviewed state
 ]t / [t                 Jump between review threads
 gt                      View a thread
 K                       Preview a thread (floating window)
@@ -198,6 +203,9 @@ gF                      Jump to the file with LSP (checkout only)
 | `gs`  | Create a suggestion (right buffer only, visual: range)|
 | `]t`  | Jump to the next review thread                        |
 | `[t`  | Jump to the previous review thread                    |
+| `]f`  | Open the next unreviewed file in the PR                 |
+| `[f`  | Open the previous unreviewed file in the PR             |
+| `gr`  | Toggle the current file’s reviewed state                |
 | `K`   | Preview the thread at cursor (floating window)        |
 | `gf`  | Toggle the files list                                 |
 | `gF`  | Go to file at cursor line (checkout only)              |
